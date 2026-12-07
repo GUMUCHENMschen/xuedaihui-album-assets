@@ -1,0 +1,36 @@
+name: Publish original photo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download original photo
+        run: |
+          mkdir -p public
+          curl -fL --retry 3 -o public/IMG_9347.JPG "https://github.com/GUMUCHENMschen/xuedaihui-album-assets/releases/download/original-photos/IMG_9347.JPG"
+      - name: Verify original file
+        run: test "$(stat -c%s public/IMG_9347.JPG)" = "48753623"
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
